@@ -1,97 +1,63 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"os"
 
+	"github.com/asharan2511/go-crud/controllers"
 	"github.com/gofiber/fiber/v2"
 	"github.com/joho/godotenv"
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 
-type Todo struct {
-	ID int `json:"id"`
-	completed bool `json:"completed"`
-	Body string `json:"body"`
-
-}
+var collection *mongo.Collection
 
 func main() {
-	fmt.Println("Hello world ")
 
-	app:= fiber.New()
-
-	todos := []Todo{}
+	fmt.Println("Hello World")
 	err:= godotenv.Load(".env")
 
-	if err!= nil {
-		log.Fatal("Error loading  .env file")
+	if err!=nil {
+		log.Fatal("Something went wrong while loading the environment Variables")
 	}
 
-	PORT:= os.Getenv("PORT")
+	MONGO_URI := os.Getenv("MONGO_URI")
+	clientOptions := options.Client().ApplyURI(MONGO_URI)
+	client,err := mongo.Connect(context.Background(),clientOptions)
 
+	if err!= nil {
+		log.Fatal(err)
+	}
 
+	defer client.Disconnect(context.Background())
 
-	// creating a get route
+	err = client.Ping(context.Background(),nil)
 
-	app.Get("/", func(c *fiber.Ctx) error {
+	if err!=nil {
+		log.Fatal(err)
+	}
 
-		return c.Status(200).JSON(todos)
+	fmt.Println("Connected to MONGODB ATLAS")
 
-	})
+	collection = client.Database("go-crud").Collection("todos")
 
-	// create a todo
+	app:= fiber.New()
+	controllers.Collection = collection
 
+	 app.Get("/api/todos",controllers.GetTodos)
+	 app.Post("/api/create-todos",controllers.CreateTodo)
+	 app.Patch("/api/update-todos/:id",controllers.UpdateTodo)
+	app.Delete("/api/delete-todos/:id",controllers.DeleteTodo)
 
-	app.Post("/api/todos", func(c *fiber.Ctx) error {
+	PORT := os.Getenv("PORT")
 
-		todo:= &Todo{} // default values {id:0, completed:false,body:""}
-
-		if err:=c.BodyParser(todo); err!=nil {
-			return err
-		}
-
-		if todo.Body==""{
-			return c.Status(400).JSON(fiber.Map{"error":"Todo body is required"})
-
-		}
-
-		todo.ID = len(todos)+1
-		todos = append(todos, *todo)
-
-		return c.Status(201).JSON(todo)
-	})
-
-	//update todo
-	app.Patch("/api/todos/:id", func(c *fiber.Ctx) error {
-		id:= c.Params("id")
-		for i, todo := range todos {
-			if fmt.Sprint( todo.ID ) == id {
-				todos[i].completed = true
-
-				return c.Status(200).JSON(todos[i])
-			}
-		}
-
-		return c.Status(400).JSON(fiber.Map{"error":"invalid id"})
-	})
-
-	//delete a todo
-
-	app.Delete("/api/delete-todos/:id",func(c *fiber.Ctx) error {
-		id:= c.Params("id")
-
-		for i, todo:= range todos {
-			if(fmt.Sprint(todo.ID)==id) {
-				todos := append(todos[:i],todos[i+1:]...)
-
-				return c.Status(200).JSON(todos)
-			} 
-		}
-		return c.Status(400).JSON(fiber.Map{"error":"Something went wrong!"})
-	})
-
-
+	if PORT == "" {
+		PORT="5000"
+	}
 	log.Fatal(app.Listen(":" + PORT))
+
 }
