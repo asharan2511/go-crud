@@ -1,0 +1,46 @@
+# air.toml
+
+# Working directory (usually your project root)
+root = "."
+tmp_dir = "tmp"
+
+[build]
+# Command to build your Go app
+cmd = "go build -o ./tmp/main ."
+
+# Binary to run after building
+bin = "tmp/main"
+
+# Watch these file extensions for changes
+include_ext = ["go", "tpl", "tmpl", "html", "env"]
+
+# Exclude these directories from watching
+exclude_dir = ["tmp", "vendor", "node_modules"]
+
+# Run this command before rebuilding (optional)
+pre_cmd = "clear"
+
+# Send interrupt signal instead of kill for graceful shutdown
+kill_signal = "SIGTERM"
+
+# Delay before restarting (in ms)
+delay = 1000
+
+# Rebuild if only these directories/files change
+include_dir = ["."]
+exclude_file = ["air.toml"]
+
+# Stop running binary before rebuilding
+stop_on_error = true
+
+# Enable colorized logs
+color = true
+
+# Show log timestamps
+timestamp = true
+
+# Graceful shutdown timeout (in seconds)
+graceful_delay = 3
+
+# Print which files changed
+log = "air.log"
